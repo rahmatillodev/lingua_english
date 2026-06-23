@@ -336,6 +336,9 @@ h1,h2,h3,h4 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .judge-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; transition: .13s; }
 .judge-no:hover { border-color: var(--warn); color: var(--warn); background: color-mix(in oklab, var(--warn) 7%, var(--surface)); }
 .judge-yes:hover { border-color: var(--good); color: var(--good); background: color-mix(in oklab, var(--good) 7%, var(--surface)); }
+.fc-kbd { font-family: var(--mono); font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+.fc-shortcut { text-align: center; margin-top: 14px; }
+@media (hover: none) { .fc-shortcut, .fc-kbd { display: none; } }
 
 .fc-summary { max-width: 520px; margin: 0 auto; }
 .fc-summary-card { text-align: center; }
@@ -356,7 +359,9 @@ h1,h2,h3,h4 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
 .must-pill { font-family: var(--mono); font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
 .topic-card .btn { margin-top: auto; }
 .writing-history .wh-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.wh-item { display: flex; align-items: center; gap: 16px; }
+.wh-item { display: flex; align-items: center; gap: 16px; cursor: pointer; }
+.wh-item .wh-go { color: var(--muted); flex-shrink: 0; transition: transform .18s ease, color .18s ease; }
+.wh-item:hover .wh-go { color: var(--accent); transform: translateX(3px); }
 .wh-score { width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; font-family: var(--mono); font-size: 17px; background: color-mix(in oklab, var(--accent) calc(var(--s) * 0.12%), var(--surface-2)); color: var(--accent); flex-shrink: 0; }
 .wh-main { flex: 1; }
 .wh-topic { font-weight: 600; font-size: 14.5px; }

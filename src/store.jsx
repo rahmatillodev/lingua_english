@@ -138,7 +138,7 @@ export function StoreProvider({ children }) {
         const tagged = (mistakes || []).map((m, i) => ({ ...m, id: 'm' + Date.now() + '_' + i, topic: w.topic, date }))
         return {
           ...s,
-          writing: [{ ...w, id, date }, ...s.writing],
+          writing: [{ ...w, id, date }, ...s.writing].slice(0, 100),
           mistakes: [...tagged, ...s.mistakes].slice(0, 200),
           events: ev(s, 'write', `Wrote “${w.topic}” · ${w.score}`),
         }

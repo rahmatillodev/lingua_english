@@ -68,9 +68,29 @@ export function Writing() {
     const r = await aiFeedback(topic.topic, essay)
     setFb(r); setLoading(false)
     actions.addWriting(
-      { topic: topic.topic, level: topic.level, words, score: r.score, grammar: r.grammar, vocab: r.vocab, coherence: r.coherence, vocabUsed: topic.must || [] },
+      {
+        topic: topic.topic, level: topic.level, words, score: r.score,
+        grammar: r.grammar, vocab: r.vocab, coherence: r.coherence,
+        vocabUsed: topic.must || [],
+        // Persist the full feedback + essay so it can be re-opened later.
+        essay, summary: r.summary, corrections: r.corrections || [], suggestions: r.suggestions || [],
+        req: topic.req || [],
+      },
       r.mistakes,
     )
+  }
+
+  // Re-open a previously scored essay (read-only feedback view).
+  const review = (w) => {
+    setTopic({ topic: w.topic, level: w.level, must: w.vocabUsed || [], req: w.req || [] })
+    setEssay(w.essay || '')
+    setFb({
+      score: w.score, grammar: w.grammar, vocab: w.vocab, coherence: w.coherence,
+      summary: w.summary || 'No saved summary for this essay.',
+      corrections: w.corrections || [], suggestions: w.suggestions || [],
+    })
+    setLoading(false)
+    setView('feedback')
   }
 
   if (view === 'pick') {
@@ -96,15 +116,19 @@ export function Writing() {
         <div className="writing-history">
           <div className="kicker">Past essays</div>
           {state.writing.length === 0 && <p className="muted-sm" style={{ marginTop: 10 }}>No essays yet. Pick a topic above, write, and your scored essays will collect here.</p>}
+          {state.writing.length > 0 && <p className="muted-sm" style={{ marginTop: 6 }}>Tap any essay to review its feedback again.</p>}
           <div className="wh-list">
             {state.writing.map(w => (
-              <Card key={w.id} className="wh-item" hover>
+              <Card key={w.id} className="wh-item" hover role="button" tabIndex={0} title="Review this essay's feedback"
+                onClick={() => review(w)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); review(w) } }}>
                 <div className="wh-score" style={{ '--s': w.score }}>{w.score}</div>
                 <div className="wh-main">
                   <div className="wh-topic">{w.topic}</div>
                   <div className="wh-meta">{w.level} · {w.words} words · {new Date(w.date).toLocaleDateString()}</div>
                 </div>
                 <Sparkline data={[w.grammar, w.vocab, w.coherence].map(x => x * 10)} w={70} h={28} />
+                <Icon name="arrowRight" size={16} className="wh-go" />
               </Card>
             ))}
           </div>

@@ -1,5 +1,5 @@
 // Flashcards.jsx
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useStore, speak } from '../store.jsx'
 import { Icon } from '../components/Icon.jsx'
 import { Card, Btn, Badge, Progress, Ring, PageHead, Empty } from '../components/ui.jsx'
@@ -13,9 +13,40 @@ export function Flashcards({ go }) {
   const [dirn, setDirn] = useState('en-uz')
   const [done, setDone] = useState([])
   const [finished, setFinished] = useState(deck.length === 0)
+  // Bumped on every card change so the flip-card remounts un-flipped instead of
+  // animating backwards (which briefly exposed the answer on the next card).
+  const [cardKey, setCardKey] = useState(0)
 
   const card = deck[i]
   const progress = deck.length ? (i / deck.length) * 100 : 0
+
+  const answer = (known) => {
+    if (!card) return
+    actions.reviewWord(card.id, known)
+    const rec = { word: card.word, known }
+    const next = i + 1
+    setDone(d => [...d, rec])
+    if (next >= deck.length) { setFinished(true); actions.logReview(next) }
+    else { setI(next); setFlipped(false); setCardKey(k => k + 1) }
+  }
+  const restart = () => {
+    const reshuffled = [...state.vocab].sort(() => Math.random() - 0.5).slice(0, 8)
+    setDeck(reshuffled); setI(0); setFlipped(false); setDone([]); setFinished(false); setCardKey(k => k + 1)
+  }
+  const shuffle = () => { setDeck(d => [...d].sort(() => Math.random() - 0.5)); setI(0); setFlipped(false); setCardKey(k => k + 1) }
+
+  // Keyboard shortcuts: Space/Enter flips, 1 = still learning, 2 = knew it.
+  useEffect(() => {
+    if (finished || !card) return
+    const onKey = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); setFlipped(f => !f) }
+      else if (flipped && e.key === '1') answer(false)
+      else if (flipped && e.key === '2') answer(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   if (!state.vocab.length) {
     return (
@@ -29,21 +60,6 @@ export function Flashcards({ go }) {
       </div>
     )
   }
-
-  const answer = (known) => {
-    if (!card) return
-    actions.reviewWord(card.id, known)
-    const rec = { word: card.word, known }
-    const next = i + 1
-    setDone(d => [...d, rec])
-    if (next >= deck.length) { setFinished(true); actions.logReview(next) }
-    else { setI(next); setFlipped(false) }
-  }
-  const restart = () => {
-    const reshuffled = [...state.vocab].sort(() => Math.random() - 0.5).slice(0, 8)
-    setDeck(reshuffled); setI(0); setFlipped(false); setDone([]); setFinished(false)
-  }
-  const shuffle = () => { setDeck(d => [...d].sort(() => Math.random() - 0.5)); setI(0); setFlipped(false) }
 
   if (finished) {
     const knownCount = done.filter(d => d.known).length
@@ -92,7 +108,7 @@ export function Flashcards({ go }) {
         </div>
 
         <div className="flashcard" onClick={() => setFlipped(f => !f)}>
-          <div className={'flashcard-inner ' + (flipped ? 'flipped' : '')}>
+          <div key={cardKey} className={'flashcard-inner ' + (flipped ? 'flipped' : '')}>
             <div className="fc-face fc-front">
               <span className="fc-tag">{dirn === 'en-uz' ? 'English' : 'Uzbek'}</span>
               <div className="fc-word">{dirn === 'en-uz' ? card.word : card.uz}</div>
@@ -114,10 +130,11 @@ export function Flashcards({ go }) {
             <Btn variant="primary" size="lg" full icon="rotate" onClick={() => setFlipped(true)}>Show answer</Btn>
           ) : (
             <div className="fc-judge">
-              <button className="judge-btn judge-no" onClick={() => answer(false)}><Icon name="rotate" size={18} /><span>Still learning</span></button>
-              <button className="judge-btn judge-yes" onClick={() => answer(true)}><Icon name="check" size={18} /><span>I knew it</span></button>
+              <button className="judge-btn judge-no" onClick={() => answer(false)}><Icon name="rotate" size={18} /><span>Still learning</span><kbd className="fc-kbd">1</kbd></button>
+              <button className="judge-btn judge-yes" onClick={() => answer(true)}><Icon name="check" size={18} /><span>I knew it</span><kbd className="fc-kbd">2</kbd></button>
             </div>
           )}
+          <p className="fc-shortcut muted-sm">Space flips · 1 still learning · 2 knew it</p>
         </div>
       </div>
     </div>
