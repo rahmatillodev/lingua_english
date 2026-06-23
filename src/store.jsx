@@ -157,6 +157,14 @@ export function StoreProvider({ children }) {
     logReview(n) { setState(s => ({ ...s, events: ev(s, 'review', `Reviewed ${n} ${n === 1 ? 'card' : 'cards'}`) })) },
     set(patch) { setState(s => ({ ...s, ...patch })) },
     setSetting(k, v) { setState(s => ({ ...s, settings: { ...s.settings, [k]: v } })) },
+    // Replace the whole store from an imported backup, filling any missing keys
+    // with defaults and merging settings so older/partial files stay valid.
+    importData(data) {
+      setState(() => {
+        const base = defaultStore()
+        return { ...base, ...data, settings: { ...base.settings, ...(data.settings || {}) } }
+      })
+    },
     reset() { setState(defaultStore()) },
   }
   return <StoreContext.Provider value={{ state, actions }}>{children}</StoreContext.Provider>
